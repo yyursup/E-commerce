@@ -243,6 +243,8 @@ public class OrderSeeder {
                         o.setPlatformCommission(c.getTotalCommission());
                         orderRepository.save(o);
                     }
+                } else {
+                    commissionRepository.findByOrderId(o.getId()).ifPresent(commissionRepository::delete);
                 }
                 if (status != OrderStatus.PENDING_PAYMENT && status != OrderStatus.CANCELLED) {
                     initializePaymentAndEscrow(o, false);

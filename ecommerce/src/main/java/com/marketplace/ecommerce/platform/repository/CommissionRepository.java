@@ -66,7 +66,8 @@ public interface CommissionRepository extends
     @Query("""
         SELECT COALESCE(SUM(c.totalCommission), 0)
         FROM Commission c
-        WHERE c.createdAt >= :startDate AND c.createdAt <= :endDate
+        JOIN Order o ON o.id = c.orderId
+        WHERE o.createdAt >= :startDate AND o.createdAt <= :endDate
     """)
     BigDecimal getTotalCommissionBetween(
         @Param("startDate") LocalDateTime startDate,
@@ -76,8 +77,9 @@ public interface CommissionRepository extends
     @Query("""
         SELECT COALESCE(SUM(c.totalCommission), 0)
         FROM Commission c
+        JOIN Order o ON o.id = c.orderId
         WHERE c.sellerId = :sellerId
-          AND c.createdAt >= :startDate AND c.createdAt <= :endDate
+          AND o.createdAt >= :startDate AND o.createdAt <= :endDate
     """)
     BigDecimal getTotalCommissionBySellerBetween(
         @Param("sellerId") UUID sellerId,
@@ -86,13 +88,14 @@ public interface CommissionRepository extends
     );
 
     /**
-     * Hoa hồng đã ghi nhận trong kỳ, gộp theo chủ shop (sellerId = user id của chủ shop).
-     * Cùng nguồn với getTotalCommissionBySellerBetween dùng cho dashboard Seller.
+     * Hoa hồng đã ghi nhận trong kỳ, gộp theo chủ shop (sellerId = user id của chủ shop),
+     * lọc theo ngày đặt đơn (o.createdAt) để khớp kỳ thống kê với doanh thu.
      */
     @Query("""
         SELECT c.sellerId, COALESCE(SUM(c.totalCommission), 0)
         FROM Commission c
-        WHERE c.createdAt >= :startDate AND c.createdAt <= :endDate
+        JOIN Order o ON o.id = c.orderId
+        WHERE o.createdAt >= :startDate AND o.createdAt <= :endDate
         GROUP BY c.sellerId
     """)
     List<Object[]> getCommissionBySellerBetween(

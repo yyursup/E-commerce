@@ -74,7 +74,21 @@ describe('exportAdminSettlementCsv', () => {
   it('flags the book when payouts do not add up to what buyers paid', async () => {
     const { text } = await exportCsv({ orders: [paidOrder({ total: 999_999 })] })
     expect(text).not.toContain('CÂN ĐỐI 100%')
-    expect(text).toContain('Kiểm Tra Cân Đối: ĐÃ ĐỐI SOÁT VỚI TRỢ GIÁ VOUCHER')
+    // 999.999 buyer paid vs 880.000 split => off by 119.999đ, and the report says so instead of claiming it is reconciled
+    expect(text).toMatch(/Kiểm Tra Cân Đối: LỆCH 119\.999đ - CẦN ĐỐI SOÁT LẠI/)
+  })
+
+  it('stays balanced when the period also holds cancelled or refunded orders', async () => {
+    // Cancelled/refunded orders return the buyer's money, so they must not trip the check
+    const { text } = await exportCsv({
+      orders: [paidOrder(), paidOrder({ id: 2, status: 'CANCELLED' }), paidOrder({ id: 3, status: 'REFUNDED' })],
+    })
+    expect(text).toContain('Kiểm Tra Cân Đối: CÂN ĐỐI 100% (xét 1 đơn, bỏ qua 2 đơn hủy/hoàn trả)')
+  })
+
+  it('does not fail the check over a sub-1đ rounding gap', async () => {
+    const { text } = await exportCsv({ orders: [paidOrder({ total: 880_000.4 })] })
+    expect(text).toContain('Kiểm Tra Cân Đối: CÂN ĐỐI 100%')
   })
 
   it('pays nobody on a cancelled order, not even the carrier', async () => {

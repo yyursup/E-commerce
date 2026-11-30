@@ -194,6 +194,24 @@ public interface OrderRepository extends JpaRepository<Order, UUID>, JpaSpecific
       @Param("endDate") LocalDateTime endDate
   );
 
+  /**
+   * Doanh thu tiền hàng theo từng shop trong kỳ (đơn DELIVERED/COMPLETED): subtotal - voucher shop, không gồm cước ship.
+   * Cùng cơ sở tính với "Thu nhập thực nhận" trên dashboard của Seller (getRevenueByShopBetween).
+   */
+  @Query("""
+      SELECT o.shop.id, COALESCE(SUM(o.subtotal - COALESCE(o.shopDiscountAmount, 0)), 0)
+      FROM Order o
+      WHERE o.createdAt >= :startDate
+        AND o.createdAt <= :endDate
+        AND (o.status = com.marketplace.ecommerce.order.valueObjects.OrderStatus.DELIVERED
+          OR o.status = com.marketplace.ecommerce.order.valueObjects.OrderStatus.COMPLETED)
+      GROUP BY o.shop.id
+  """)
+  List<Object[]> getShopMerchandiseRevenueBetween(
+      @Param("startDate") LocalDateTime startDate,
+      @Param("endDate") LocalDateTime endDate
+  );
+
   @Query("""
       SELECT o.shop.id, COUNT(o)
       FROM Order o

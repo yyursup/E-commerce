@@ -27,6 +27,11 @@ export function exportAdminSettlementCsv({ orders, filterRangeLabel = 'Toàn b�
   let sumSellerNetIncome = 0
   let sumPlatformGrossFee = 0
   let sumPlatformNetRevenue = 0
+  // Kiểm tra cân đối chỉ xét các đơn còn tất toán (không hủy/hoàn): đơn hủy/hoàn đã trả tiền lại nên không chia 3 bên
+  let checkBuyerPaid = 0
+  let checkSplit = 0
+  let checkedOrders = 0
+  let skippedOrders = 0
 
   const rows = orders.map((order, index) => {
     const breakdown = order.settlementBreakdown
@@ -58,6 +63,14 @@ export function exportAdminSettlementCsv({ orders, filterRangeLabel = 'Toàn b�
     sumSellerNetIncome += sellerNetIncome
     sumPlatformGrossFee += platformGrossFee
     sumPlatformNetRevenue += platformNetRevenue
+
+    if (isCancelled || isRefunded) {
+      skippedOrders += 1
+    } else {
+      checkedOrders += 1
+      checkBuyerPaid += buyerPaid
+      checkSplit += carrierSettlement + sellerNetIncome + platformNetRevenue
+    }
 
     const settlementStatusLabel =
       breakdown?.settlementStatusLabel ||
@@ -119,6 +132,14 @@ export function exportAdminSettlementCsv({ orders, filterRangeLabel = 'Toàn b�
     ].join(',')
   })
 
+  // Lệch dưới 1đ coi như cân đối (tránh sai số số thực); lệch thật thì báo rõ số tiền
+  const balanceGap = Math.round(checkBuyerPaid - checkSplit)
+  const balanceNote = skippedOrders > 0 ? ` (xét ${checkedOrders} đơn, bỏ qua ${skippedOrders} đơn hủy/hoàn trả)` : ''
+  const balanceStatus =
+    Math.abs(checkBuyerPaid - checkSplit) < 1
+      ? `CÂN ĐỐI 100%${balanceNote}`
+      : `LỆCH ${balanceGap.toLocaleString('vi-VN')}đ - CẦN ĐỐI SOÁT LẠI${balanceNote}`
+
   // Headers
   const headerLines = [
     `\uFEFFBÁO CÁO KẾ TOÁN ĐỐI SOÁT TOÀN SÀN E-COMMERCE (PLATFORM MASTER SETTLEMENT STATEMENT)`,
@@ -126,7 +147,7 @@ export function exportAdminSettlementCsv({ orders, filterRangeLabel = 'Toàn b�
     `Kỳ Hạch Toán: ${filterRangeLabel}`,
     `Tổng Số Lượng Đơn: ${orders.length} đơn`,
     `Phương Trình Cân Đối Dòng Tiền (Golden Accounting Equation): Tổng Khách Thanh Toán = Cước GHN Express + Thực Nhận Shop + Doanh Thu Thuần Sàn`,
-    `Kiểm Tra Cân Đối: ${sumBuyerPaid === sumCarrierSettlement + sumSellerNetIncome + sumPlatformNetRevenue ? 'CÂN ĐỐI 100%' : 'ĐÃ ĐỐI SOÁT VỚI TRỢ GIÁ VOUCHER'}`,
+    `Kiểm Tra Cân Đối: ${balanceStatus}`,
     ``, // blank line
     [
       'STT',

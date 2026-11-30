@@ -627,4 +627,51 @@ class StatisticsAnalyticsServiceImplTest {
         List<AdminShopPerformanceDTO> listSearchPhone = statisticsAnalyticsService.getAdminShopsPerformance("14d", null, null, "0123456789");
         assertEquals(1, listSearchPhone.size());
     }
+
+    @Test
+    @DisplayName("Admin Shops Performance - Hoa hồng và thực nhận theo hoa hồng thật, cùng cơ sở với dashboard Seller")
+    void testGetAdminShopsPerformance_UsesActualCommissionAndMerchandiseRevenue() {
+        Shop s1 = Shop.builder().name("Sony Store").phoneNumber("0911111111").build();
+        s1.setId(UUID.randomUUID());
+        User u1 = new User();
+        u1.setId(UUID.randomUUID());
+        s1.setUser(u1);
+
+        Shop s2 = Shop.builder().name("Fallback Store").phoneNumber("0922222222").build();
+        s2.setId(UUID.randomUUID());
+        User u2 = new User();
+        u2.setId(UUID.randomUUID());
+        s2.setUser(u2);
+
+        when(shopRepository.findAll()).thenReturn(List.of(s1, s2));
+
+        // [shopId, tên, SUM(tổng khách trả), COUNT, SUM(platformCommission của đơn)]
+        when(orderRepository.getShopRankingByRevenueBetween(any(), any())).thenReturn(List.<Object[]>of(
+                new Object[]{s1.getId(), s1.getName(), new BigDecimal("7725000"), 1L, new BigDecimal("479400")},
+                new Object[]{s2.getId(), s2.getName(), new BigDecimal("2000000"), 2L, new BigDecimal("100000")}));
+        // [shopId, SUM(subtotal - voucher shop)] - không gồm cước ship
+        when(orderRepository.getShopMerchandiseRevenueBetween(any(), any())).thenReturn(List.<Object[]>of(
+                new Object[]{s1.getId(), new BigDecimal("7840000")},
+                new Object[]{s2.getId(), new BigDecimal("1900000")}));
+        // Bảng Commission chỉ có hoa hồng của shop 1; shop 2 phải rơi về tổng platformCommission của đơn
+        when(commissionRepository.getCommissionBySellerBetween(any(), any())).thenReturn(List.<Object[]>of(
+                new Object[]{u1.getId(), new BigDecimal("479400")}));
+
+        List<AdminShopPerformanceDTO> list = statisticsAnalyticsService.getAdminShopsPerformance("14d", null, null, null);
+
+        assertEquals(2, list.size());
+
+        // Sắp xếp theo GMV giảm dần
+        AdminShopPerformanceDTO first = list.get(0);
+        assertEquals("Sony Store", first.getShopName());
+        assertEquals(0, new BigDecimal("7725000").compareTo(first.getTotalGmv()));
+        assertEquals(0, new BigDecimal("479400").compareTo(first.getPlatformCommission()));
+        // 7.840.000 (tiền hàng trừ voucher shop) - 479.400 = 7.360.600 (không phải 95% của tổng khách trả)
+        assertEquals(0, new BigDecimal("7360600").compareTo(first.getSettledNetIncome()));
+
+        AdminShopPerformanceDTO second = list.get(1);
+        assertEquals("Fallback Store", second.getShopName());
+        assertEquals(0, new BigDecimal("100000").compareTo(second.getPlatformCommission()));
+        assertEquals(0, new BigDecimal("1800000").compareTo(second.getSettledNetIncome()));
+    }
 }

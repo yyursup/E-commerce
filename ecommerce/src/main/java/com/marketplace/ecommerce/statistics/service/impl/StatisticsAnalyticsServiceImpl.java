@@ -575,6 +575,24 @@ public class StatisticsAnalyticsServiceImpl implements StatisticsAnalyticsServic
             }
         }
 
+        // 1b. Doanh thu tiền hàng theo shop (subtotal - voucher shop, không gồm cước ship) - cùng cơ sở với dashboard Seller
+        List<Object[]> rawMerchandise = orderRepository.getShopMerchandiseRevenueBetween(range.startDateTime(), range.endDateTime());
+        Map<UUID, BigDecimal> merchandiseRevenueMap = new HashMap<>();
+        for (Object[] r : rawMerchandise) {
+            if (r[0] != null) {
+                merchandiseRevenueMap.put((UUID) r[0], castBigDecimal(r[1]));
+            }
+        }
+
+        // 1c. Hoa hồng đã ghi nhận trong kỳ theo chủ shop (bảng Commission) - cùng nguồn với dashboard Seller
+        List<Object[]> rawCommissions = commissionRepository.getCommissionBySellerBetween(range.startDateTime(), range.endDateTime());
+        Map<UUID, BigDecimal> commissionBySellerMap = new HashMap<>();
+        for (Object[] r : rawCommissions) {
+            if (r[0] != null) {
+                commissionBySellerMap.put((UUID) r[0], castBigDecimal(r[1]));
+            }
+        }
+
         // 2. Total orders by shop in period
         List<Object[]> rawTotalOrders = orderRepository.getShopTotalOrderCountsBetween(range.startDateTime(), range.endDateTime());
         Map<UUID, Long> totalOrdersMap = new HashMap<>();
@@ -631,8 +649,15 @@ public class StatisticsAnalyticsServiceImpl implements StatisticsAnalyticsServic
             BigDecimal gmv = revRow != null ? castBigDecimal(revRow[2]) : BigDecimal.ZERO;
             Long completed = revRow != null ? castLong(revRow[3]) : 0L;
 
-            BigDecimal commission = gmv.multiply(BigDecimal.valueOf(0.05)).setScale(0, RoundingMode.HALF_UP);
-            BigDecimal netIncome = gmv.subtract(commission);
+            // Hoa hồng thực tế của kỳ: ưu tiên bảng Commission theo chủ shop; nếu chưa có thì cộng platformCommission
+            // của các đơn đã giao/hoàn tất (giống logic dashboard Seller, không dùng tỷ lệ cố định).
+            BigDecimal commission = u != null ? commissionBySellerMap.get(u.getId()) : null;
+            if (commission == null || commission.compareTo(BigDecimal.ZERO) == 0) {
+                commission = revRow != null && revRow.length > 4 ? castBigDecimal(revRow[4]) : BigDecimal.ZERO;
+            }
+            // Thực nhận = tiền hàng (đã trừ voucher shop, không gồm cước ship) - hoa hồng, đúng với "Thu nhập thực nhận" của Seller
+            BigDecimal merchandiseRevenue = merchandiseRevenueMap.getOrDefault(sId, BigDecimal.ZERO);
+            BigDecimal netIncome = merchandiseRevenue.subtract(commission);
             if (netIncome.compareTo(BigDecimal.ZERO) < 0) {
                 netIncome = BigDecimal.ZERO;
             }

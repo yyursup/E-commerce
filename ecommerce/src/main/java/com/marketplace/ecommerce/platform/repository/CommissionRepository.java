@@ -85,6 +85,21 @@ public interface CommissionRepository extends
         @Param("endDate") LocalDateTime endDate
     );
 
+    /**
+     * Hoa hồng đã ghi nhận trong kỳ, gộp theo chủ shop (sellerId = user id của chủ shop).
+     * Cùng nguồn với getTotalCommissionBySellerBetween dùng cho dashboard Seller.
+     */
+    @Query("""
+        SELECT c.sellerId, COALESCE(SUM(c.totalCommission), 0)
+        FROM Commission c
+        WHERE c.createdAt >= :startDate AND c.createdAt <= :endDate
+        GROUP BY c.sellerId
+    """)
+    List<Object[]> getCommissionBySellerBetween(
+        @Param("startDate") LocalDateTime startDate,
+        @Param("endDate") LocalDateTime endDate
+    );
+
     @Query("""
         SELECT COALESCE(SUM((ci.unitPrice * ci.quantity) - ci.commissionAmount), 0)
         FROM CommissionItem ci

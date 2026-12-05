@@ -305,16 +305,10 @@ export default function SellerLayout() {
 
             {/* Banner yêu cầu nạp ký quỹ để kích hoạt gian hàng */}
             {user?.shopStatus === 'PENDING_DEPOSIT' && (
-              <div className="mb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3.5 text-xs text-amber-900 dark:text-amber-100">
+              <div className="mb-4 flex items-center rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3.5 text-xs text-amber-900 dark:text-amber-100">
                 <span>
                   Hồ sơ gian hàng đã được duyệt! Vui lòng <strong>nạp đủ số tiền ký quỹ cam kết</strong> để kích hoạt gian hàng và mở khóa tính năng đăng bán sản phẩm.
                 </span>
-                <NavLink
-                  to="/escrow-fund"
-                  className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-md bg-stone-950 hover:bg-stone-800 text-white dark:bg-white dark:text-stone-950 font-bold text-xs transition shrink-0 self-end sm:self-auto"
-                >
-                  Nạp ký quỹ kích hoạt &rarr;
-                </NavLink>
               </div>
             )}
 

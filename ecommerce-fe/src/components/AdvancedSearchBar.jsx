@@ -110,6 +110,13 @@ export default function AdvancedSearchBar() {
         return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
     };
 
+    const getProductThumbnail = (product) => product.images?.[0]?.imageUrl || '/product-placeholder.svg';
+
+    const handleImageError = (e) => {
+        e.currentTarget.onerror = null;
+        e.currentTarget.src = '/product-placeholder.svg';
+    };
+
     return (
         <div ref={containerRef} className="flex-1 max-w-2xl mx-6 hidden lg:flex flex-col relative z-50">
             <form onSubmit={handleSubmit} className="relative w-full">
@@ -241,7 +248,8 @@ export default function AdvancedSearchBar() {
                                                     )}
                                                 >
                                                     <img 
-                                                        src={product.imageUrls?.[0] || 'https://placehold.co/100'} 
+                                                        src={getProductThumbnail(product)} 
+                                                        onError={handleImageError}
                                                         alt={product.name}
                                                         className="w-10 h-10 object-cover rounded-md border dark:border-slate-700"
                                                     />
@@ -299,7 +307,8 @@ export default function AdvancedSearchBar() {
                                                 )}
                                             >
                                                 <img 
-                                                    src={product.imageUrls?.[0] || 'https://placehold.co/100'} 
+                                                    src={getProductThumbnail(product)} 
+                                                    onError={handleImageError}
                                                     alt={product.name}
                                                     className="w-12 h-12 object-cover rounded-lg border dark:border-slate-700"
                                                 />

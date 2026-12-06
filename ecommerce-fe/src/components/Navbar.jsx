@@ -5,7 +5,6 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
   HiOutlineShoppingBag,
   HiOutlineUser,
-  HiOutlineCog,
   HiOutlineHeart,
   HiOutlineBell,
   HiOutlineMoon,
@@ -445,15 +444,6 @@ export default function Navbar() {
                       <HiOutlineUser className="h-4 w-4" />
                       Tài khoản
                     </Link>
-                  </MenuItem>
-                  <MenuItem>
-                    <button className={cn(
-                      'flex w-full items-center gap-2 px-4 py-2.5 text-sm transition-colors',
-                      isDark ? 'text-slate-300 hover:bg-slate-700' : 'text-stone-600 hover:bg-stone-50'
-                    )}>
-                      <HiOutlineCog className="h-4 w-4" />
-                      Cài đặt
-                    </button>
                   </MenuItem>
                   <div className="my-1 border-t border-stone-100 dark:border-slate-700/50" />
                   <MenuItem>
